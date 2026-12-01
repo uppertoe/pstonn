@@ -1,0 +1,17 @@
+name: Token test (temporary)
+on:
+  pull_request:
+permissions: {}
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Servers pass with RENOVATE_DISPATCH_TOKEN, exactly as the kit sends it
+        env:
+          GH_TOKEN: ${{ secrets.RENOVATE_DISPATCH_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::secret is empty"; exit 1; }
+          gh api --method POST \
+            repos/uppertoe/renovate-runner/actions/workflows/renovate.yml/dispatches \
+            -f ref=servers-pass -f "inputs[servers]=true"
+          echo "servers pass accepted"
