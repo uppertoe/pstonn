@@ -1,0 +1,22 @@
+name: Token test (temporary)
+on:
+  pull_request:
+permissions: {}
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start a targeted Renovate run with RENOVATE_DISPATCH_TOKEN
+        env:
+          GH_TOKEN: ${{ secrets.RENOVATE_DISPATCH_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::secret is empty"; exit 1; }
+          gh api --method POST \
+            repos/uppertoe/renovate-runner/actions/workflows/renovate.yml/dispatches \
+            -f ref=main -f "inputs[owner]=uppertoe" -f "inputs[repository]=uppertoe/markbot-server"
+          echo "dispatch accepted"
+          # The token must NOT be able to write the runner's code.
+          if gh api --method POST repos/uppertoe/renovate-runner/dispatches -f event_type=renovate >/dev/null 2>&1; then
+            echo "::error::the token can send repository_dispatch, so it can write the runner"; exit 1
+          fi
+          echo "repository_dispatch refused, as intended"
