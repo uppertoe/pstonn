@@ -149,7 +149,13 @@ jobs:
           fi
           # REST with an explicit ref needs only Actions write; `gh workflow
           # run` also reads the default branch, which the token cannot.
-          gh api --method POST \
-            repos/uppertoe/renovate-runner/actions/workflows/renovate.yml/dispatches \
-            -f ref=main -f "inputs[servers]=true"
-          echo "Asked Renovate for a servers pass."
+          # A refused request is a warning, never a failed build: a red
+          # publish job would make the server's provenance check refuse the
+          # image. The daily Renovate run still picks it up.
+          if gh api --method POST \
+              repos/uppertoe/renovate-runner/actions/workflows/renovate.yml/dispatches \
+              -f ref=main -f "inputs[servers]=true" >/dev/null; then
+            echo "Asked Renovate for a servers pass."
+          else
+            echo "::warning title=Renovate::Renovate could not be started; markbot picks up this image at the daily run."
+          fi
