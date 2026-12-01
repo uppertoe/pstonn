@@ -149,6 +149,9 @@ jobs:
             echo "RENOVATE_DISPATCH_TOKEN not set; skipping (the cron still covers it)."
             exit 0
           fi
-          gh workflow run renovate.yml -R uppertoe/renovate-runner \
-            -f owner=uppertoe -f repository=uppertoe/markbot-server
+          # REST with an explicit ref needs only Actions write; `gh workflow
+          # run` also reads the default branch, which the token cannot.
+          gh api --method POST \
+            repos/uppertoe/renovate-runner/actions/workflows/renovate.yml/dispatches \
+            -f ref=main -f "inputs[owner]=uppertoe" -f "inputs[repository]=uppertoe/markbot-server"
           echo "Pinged renovate-runner for an immediate first-party digest pass."
